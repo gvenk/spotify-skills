@@ -1,6 +1,6 @@
 ---
 name: list-stats
-description: Numbers and a shareable card about a list of songs, in Dutch by default (English too). Made for a person's vote for the NPO Radio 2 Top 2000 or the SNOB 2000 (the page people share after voting), but works for any list of songs from a file. Finds the songs on Spotify, then reports how many songs and artists, listening time, years and decades, tempo, streams, how well known the artists are, and, once the final list is published, how many of the votes made it and the highest position. Draws a card (SVG, and PNG when the computer can) to share. Read-only: it never changes Spotify. Uses spotify_cli.
+description: Numbers and a shareable card about a list of songs, in Dutch by default (English too). Made for a person's vote for the NPO Radio 2 Top 2000 or the SNOB 2000 (the page people share after voting), but works for any list of songs from a file. Finds the songs on Spotify, then reports how many songs and artists, listening time, years and decades, tempo, streams, how well known the artists are, and, once the final list is published, how many of the votes made it and the highest position. Draws a card (SVG, and PNG when the computer can) to share. Read-only, it never changes Spotify. Uses spotify_cli.
 ---
 
 # List stats
