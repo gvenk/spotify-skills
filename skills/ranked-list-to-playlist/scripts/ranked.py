@@ -18,6 +18,7 @@ Files it reads: CSV or TSV with a header (rank, artist, title, optional year; ot
 """
 import argparse
 import csv
+import difflib
 import hashlib
 import io
 import json
@@ -64,6 +65,8 @@ ARTIST_NAMES = {"artist", "artists", "artiest", "artiesten", "uitvoerende", "per
 TITLE_NAMES = {"title", "titel", "song", "songtitle", "song title", "track", "nummer", "name", "single", "naam"}
 YEAR_NAMES = {"year", "jaar", "release year", "releasejaar", "released", "year released", "jaar van uitgave"}
 ALBUM_NAMES = {"album", "albumtitel", "album title", "lp"}
+LINK_NAMES = {"spotify", "spotify link", "spotify_link", "spotify url", "spotify uri", "spotify track", "sp", "link", "url", "uri"}
+TRACK_LINK = re.compile(r"(?:https?://open\.spotify\.com/(?:intl-[a-z]+/)?track/|spotify:track:)([A-Za-z0-9]{22})(?![A-Za-z0-9])")
 SEPARATORS = (" - ", " – ", " — ", "\t")
 LINE = re.compile(r"^\s*#?(\d{1,5})(?:\s*[.):]\s*|\s+)(.+?)\s*$")
 YEAR_AT_END = re.compile(r"\s*[\(\[]\s*((?:1[0-9]|20)\d\d)\s*[\)\]]\s*$")
@@ -77,7 +80,7 @@ def map_columns(names):
     """Which column is the rank, artist, title and year. Returns (mapping, extra column names). Dies for an album list."""
     keys = {n: column_key(n) for n in names}
     found = {}
-    for want, options in (("rank", RANK_NAMES), ("artist", ARTIST_NAMES), ("title", TITLE_NAMES), ("year", YEAR_NAMES)):
+    for want, options in (("rank", RANK_NAMES), ("artist", ARTIST_NAMES), ("title", TITLE_NAMES), ("year", YEAR_NAMES), ("link", LINK_NAMES)):
         for n, k in keys.items():
             if k in options and n not in found.values():
                 found[want] = n
@@ -112,6 +115,9 @@ def row_from_cells(cells, cols, extra, line_no, rows, skipped):
             return
     year = to_int(cells.get(cols["year"], ""), 1000, 2999) if "year" in cols else None
     row = {"rank": rank, "artist": artist, "title": title}
+    link = TRACK_LINK.search(str(cells.get(cols["link"], ""))) if "link" in cols else None
+    if link:  # a Spotify track link in the list itself: used as an exact match (other values in that column are ignored)
+        row["spotify_uri"] = "spotify:track:" + link.group(1)
     if year is not None:
         row["year"] = year
     ex = {clean_text(n, 40): clean_text(cells.get(n, ""), 120) for n in extra if clean_text(cells.get(n, ""), 120)}
@@ -247,7 +253,7 @@ def rank_report(rows):
 
 
 def brief(r):
-    return {k: r[k] for k in ("rank", "artist", "title", "year") if k in r}
+    return {k: r[k] for k in ("rank", "artist", "title", "year", "spotify_uri") if k in r}
 
 
 def cmd_inspect(args):
@@ -256,6 +262,7 @@ def cmd_inspect(args):
     print(json.dumps({
         "format": fmt, "rank_from": rank_source, "rows": len(rows), "skipped_lines": len(skipped), "skipped_sample": skipped[:10],
         "ranks": rank_report(rows), "year_column": bool(years), "rows_with_year": len(years),
+        "rows_with_spotify_link": sum(1 for r in rows if "spotify_uri" in r),
         "years": [min(years), max(years)] if years else None, "extra_columns": extra,
         "first_rows": [brief(r) for r in rows[:5]], "last_rows": [brief(r) for r in rows[-5:]],
         "order_used_for_lines": args.order if fmt == "lines" else None}, indent=2, ensure_ascii=False))
@@ -414,11 +421,23 @@ def search_queries(artist, title):
     return queries
 
 
+def close_title(spotify_title, list_title):
+    """True when two titles differ only by spacing or a small typo ('Each And Everyone' and 'Each And Every One')."""
+    a, b = norm(split_title(spotify_title)[1]), norm(split_title(list_title)[1])
+    if not a or not b or a == b:
+        return False
+    if a.replace(" ", "") == b.replace(" ", ""):
+        return True
+    return min(len(a), len(b)) >= 6 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.88
+
+
 def search_track(row):
     """The best Spotify track for a list row: (track dict or None, reason). The match itself is strict: the title and
-    the artist have to agree with the list, whatever the search returns."""
+    the artist have to agree with the list, whatever the search returns. The reason of a miss may carry a hint about a
+    close result (other credits, a title one typo away); a hint is never used as a match."""
     artist, title = row["artist"], row["title"]
-    other_versions, near = False, None
+    other_versions, near, near_credit, near_title = False, None, None, None
+    wanted = norm(artist)
     for query in search_queries(artist, title):
         try:
             tracks = cli_json("search", query, "--type", "track", "--limit", "10").get("tracks", [])
@@ -429,15 +448,20 @@ def search_track(row):
             if not isinstance(t, dict) or not TRACK_URI.fullmatch(str(t.get("uri", ""))):
                 continue
             name, artists = clean_text(t.get("name", "")), [clean_text(a) for a in t.get("artists", [])]
+            label = "%s - %s" % (", ".join(artists), name)
             if not artist_matches(artist, artists):
-                if near is None and artists and norm(artists[0]) and norm(artist).startswith(norm(artists[0])) \
-                        and title_rank(name, title) is not None:
-                    near = "%s - %s" % (", ".join(artists), name)  # the same song, credited to other artists
+                if title_rank(name, title) is not None:
+                    if near is None and artists and norm(artists[0]) and wanted.startswith(norm(artists[0])):
+                        near = label  # the same song, credited to other artists
+                    elif near_credit is None and wanted in [norm(x) for x in artists[1:]]:
+                        near_credit = label  # the list's artist is a guest, not the first credited artist
                 continue
             rank = title_rank(name, title)
             if rank is None:
                 if norm(split_title(name)[1]) == norm(split_title(title)[1]):
                     other_versions = True
+                elif near_title is None and close_title(name, title):
+                    near_title = label
                 continue
             if best is None or (rank, i) < best[0]:
                 best = ((rank, i), {"uri": t["uri"], "name": name, "artists": artists})
@@ -445,7 +469,33 @@ def search_track(row):
             return best[1], None
     if near:
         return None, "not matched: found %r, but its artist credits differ from the list's" % near
+    if near_credit:
+        return None, "not matched: found %r, but the list's artist is not the first artist credited" % near_credit
+    if near_title:
+        return None, "not matched: Spotify has a close title, %r (not used, because titles must agree; add it by hand if it is the same song)" % near_title
     return None, "only live, remix or other versions found" if other_versions else "not found on Spotify"
+
+
+def track_from_link(uri):
+    """The track a Spotify link in the list points to, or None when it cannot be resolved."""
+    try:
+        data = cli_json("lookup", uri)
+    except CliError:
+        return None
+    for e in data.get("entities", []) if isinstance(data, dict) else []:
+        if isinstance(e, dict) and e.get("uri") == uri and clean_text(e.get("name", "")):
+            return {"uri": uri, "name": clean_text(e["name"]),
+                    "artists": [clean_text(c.get("name", "")) for c in e.get("contributors", []) if isinstance(c, dict)], "by": "link"}
+    return None
+
+
+def find_track(row):
+    """A Spotify link in the list wins (it is the list's own answer); without one, or when it does not resolve, search."""
+    if row.get("spotify_uri"):
+        track = track_from_link(row["spotify_uri"])
+        if track:
+            return track, None
+    return search_track(row)
 
 
 # ---------------------------------------------------------------- build
@@ -504,7 +554,7 @@ def cmd_build(args):
     def work(r):
         if state["stop"]:
             return
-        track, why = search_track(r)
+        track, why = find_track(r)
         failed = bool(why and why.startswith("search failed"))
         with lock:
             state["n"] += 1
@@ -541,11 +591,13 @@ def cmd_build(args):
             item.update(status="not_matched", reason=why)
         else:
             item.update(status="matched", spotify="%s - %s" % (", ".join(track["artists"]), track["name"]), uri=track["uri"])
+            if track.get("by") == "link":
+                item["matched_by"] = "the Spotify link in the list"
             if track["uri"] in seen:
                 item["note"] = "same track as rank %d; added once" % seen[track["uri"]]
             else:
                 seen[track["uri"]] = r["rank"]
-                tracks.append(dict(track, rank=r["rank"]))
+                tracks.append(dict({k: v for k, v in track.items() if k != "by"}, rank=r["rank"]))
         out_rows.append(item)
     title = clean_text(args.title, 80) if args.title else ""
     uris = [t["uri"] for t in tracks]
@@ -561,7 +613,7 @@ def cmd_build(args):
     print(json.dumps({
         "title": title, "slice": slice_text, "order": "countdown (highest rank number first)" if args.reverse else "rank 1 first",
         "rows_in_slice": len(chosen), "matched": sum(1 for x in out_rows if x["status"] == "matched"), "not_matched": len(not_matched),
-        "tracks": len(tracks), "duplicates": sum(1 for x in out_rows if x.get("note")),
+        "matched_by_link": sum(1 for x in out_rows if x.get("matched_by")), "tracks": len(tracks), "duplicates": sum(1 for x in out_rows if x.get("note")),
         "confirm_code": selection["confirm_code"], "confirm_code_public": selection["confirm_code_public"],
         "selection_file": os.path.abspath(args.out),
         "first_tracks": [dict(rank=t["rank"], track="%s - %s" % (", ".join(t["artists"]), t["name"])) for t in tracks[:10]],

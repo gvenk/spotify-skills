@@ -28,6 +28,10 @@ Example requests:
 | Lines | `12. Artist - Title` or `12) ...`, `#12 ...`, with an optional year at the end, `(1975)` | If the lines are written title first, say so (`--order title-artist`). The first ` - ` splits artist and title, so a title such as `Song - 2011 Remaster` stays whole. |
 | JSON | a list of objects, or `{"rows": [...]}` | Same fields as the CSV. |
 
+A column with Spotify track links (`spotify_link`, `spotify`, `link`..., either `https://open.spotify.com/track/...` or `spotify:track:...`) is used as an exact match: the list's own answer wins over a search. A link that cannot be resolved falls back to searching.
+
+**Vote pages.** Pages such as an NPO Radio 2 Top 2000 vote page or a Pinguin Radio SNOB 2000 vote page show one person's selection. They are built with JavaScript, so the list is not in the page text; it sits in data inside the page source (a Next.js payload on NPO, an Angular `ng-state` block on Pinguin Radio, which also has the year and a Spotify link per song). The agent can pull it out into a CSV. A vote page is a selection, not a ranking, so the order is the order shown.
+
 Limits: 5 MB and 10000 rows. A list of albums (an album column and no song title column) is refused; this skill handles songs only.
 
 ## Slices and order
@@ -57,7 +61,7 @@ Matching is strict on purpose, because a list with a wrong song is worse than on
 - **The title** has to be the same as in the list, ignoring case, accents, punctuation and "feat." notes.
 - **Versions:** the plain title is preferred over a remaster. Results with a live, remix, karaoke, instrumental, acoustic, cover, edit or similar note are never chosen when the list's title does not carry that note.
 - **The artists:** the first artist has to agree, and every artist the list names has to be credited on the Spotify track, so a solo version does not stand in for a duet. A track that credits one more artist than the list does is accepted.
-- **No match:** the song is left out and reported with its rank ("not found on Spotify", "only live, remix or other versions found", or "found, but its artist credits differ from the list's", which names the close match). Nothing is replaced by a guess; you can add such a track by hand. The playlist description says how many songs of the slice are in it, for example "87 of 100".
+- **No match:** the song is left out and reported with its rank ("not found on Spotify", "only live, remix or other versions found", or a hint that names a close result: the artist credits differ from the list's, the list's artist is a guest and not the first credited artist, or the title is one typo or space away). A hint is never used automatically. Nothing is replaced by a guess; you can add such a track by hand. Typos in a list, such as a voter's own spelling, are a common reason for a miss. The playlist description says how many songs of the slice are in it, for example "87 of 100".
 - **The same track twice** (two ranks that match one Spotify track) is added once, and the selection notes it.
 
 ## The playlist and the queue
