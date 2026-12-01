@@ -6,11 +6,11 @@ A product of [Million Pieces](https://millionpieces.nl).
 
 **Quick start:** pick a skill from the table below, then run the install command for your tool under [Install](#install); for Claude Code that is two lines. You need the Spotify desktop app and an agent that can run commands on your computer, see [Which tools can use it](#which-tools-can-use-it).
 
-> **Note:** these skills have been tested on macOS. Of the seven, only `text-to-playlist` has been tried on Windows: it was reported to work by one user (with `spotify_cli.exe` on the `PATH`); the maintainer has not tested that. `radio-dj`, `playlist-vennify`, `playlist-watch`, `birthday-number-ones`, `on-this-day` and `ranked-list-to-playlist` are untested on Windows, and all seven are untested on Linux. Things that may need changes are, for example, the location of `spotify_cli`.
+> **Note:** these skills have been tested on macOS. Of the eight, only `text-to-playlist` has been tried on Windows: it was reported to work by one user (with `spotify_cli.exe` on the `PATH`); the maintainer has not tested that. `radio-dj`, `playlist-vennify`, `playlist-watch`, `birthday-number-ones`, `on-this-day`, `ranked-list-to-playlist` and `list-stats` are untested on Windows, and all eight are untested on Linux. Things that may need changes are, for example, the location of `spotify_cli`.
 
 ## Skills
 
-This repository currently contains **seven skills**. More may follow.
+This repository currently contains **eight skills**. More may follow.
 
 | Skill | What it does | Details |
 |-------|--------------|---------|
@@ -21,6 +21,7 @@ This repository currently contains **seven skills**. More may follow.
 | [`birthday-number-ones`](skills/birthday-number-ones/SKILL.md) | Makes a "my life in songs" playlist: for every year since your birth, the song that was number one on your birthday in the charts you choose (Hot 100, UK, Dutch Top 40, alternative, country, or another Wikipedia list). Playlist and/or queue. | [docs/birthday-number-ones.md](docs/birthday-number-ones.md) |
 | [`on-this-day`](skills/on-this-day/SKILL.md) | A surprise list of about 20 songs for a date (today by default): artists born or died on it, albums with a round anniversary, and songs that reached number one that week. Shows everything with the reason, lets you pick (a whole album, two artists combined), then queue and/or a playlist (private by default, public on request). | [docs/on-this-day.md](docs/on-this-day.md) |
 | [`ranked-list-to-playlist`](skills/ranked-list-to-playlist/SKILL.md) | Turns a ranked list of songs (the NPO Radio 2 Top 2000, the SNOB 2000, a year-end list, a top 100; from a file you give it) into a playlist in rank order. Slice by rank, artist, year or decade, optionally as a countdown. Shows what was not found, then playlist (private by default) and/or the first songs in the queue. Songs only. | [docs/ranked-list-to-playlist.md](docs/ranked-list-to-playlist.md) |
+| [`list-stats`](skills/list-stats/SKILL.md) | Numbers and a card to share about a list of songs, in Dutch (or English): made for your vote for the Top 2000 or the SNOB 2000. Songs, listening time, years, tempo, streams, how well known the artists are, and, once the final list is out, how many of your votes made it. Read-only. | [docs/list-stats.md](docs/list-stats.md) |
 
 Example requests:
 
@@ -32,6 +33,7 @@ Example requests:
 - "Make my life in songs from the Dutch Top 40, born 14 March 1980" (`birthday-number-ones`)
 - "Surprise me with music for today" (`on-this-day`)
 - "Put the top 100 of this Top 2000 list in a playlist, as a countdown" (`ranked-list-to-playlist`)
+- "Maak stats van mijn Top 2000 stemlijst en een plaatje om te delen" (`list-stats`)
 
 The details of each skill (options, voices, safety and limits) are on its page in [`docs/`](docs/).
 
@@ -47,6 +49,7 @@ The details of each skill (options, voices, safety and limits) are on its page i
 - `birthday-number-ones`: Python 3.9 or newer and an internet connection (it reads public Wikipedia pages; no account or key).
 - `on-this-day`: Python 3.9 or newer and an internet connection (it reads public Wikipedia pages; no account or key). A full run takes about 2 to 3 minutes.
 - `ranked-list-to-playlist`: Python 3.9 or newer, and the list as a file (or a page or text the agent can save to a file). A full list of 2000 songs takes a while to match.
+- `list-stats`: Python 3.9 or newer, and the list as a file (or a page or text the agent can save to a file). For a PNG card it uses a tool that is already on your computer (on macOS built in; otherwise `rsvg-convert`, ImageMagick or Chrome or Edge); without one you get an SVG.
 - `playlist-watch`: Python 3.9 or newer. It stores its snapshots in a folder on your computer (see below). Public playlists outside your library work, given by link.
 
 ## Which tools can use it
@@ -65,7 +68,7 @@ If a tool cannot run commands on your computer, the skills cannot control Spotif
 
 ## Install
 
-Run the commands for your tool. `<skill>` is the name of the skill you want (`text-to-playlist`, `radio-dj`, `playlist-vennify`, `playlist-watch`, `birthday-number-ones`, `on-this-day` or `ranked-list-to-playlist`). They download the zip of the latest release and put the skill in the tool's skills folder. They are for macOS and Linux; on Windows, download the zip in your browser and unzip it into the same folder (the commands are not tested there).
+Run the commands for your tool. `<skill>` is the name of the skill you want (`text-to-playlist`, `radio-dj`, `playlist-vennify`, `playlist-watch`, `birthday-number-ones`, `on-this-day`, `ranked-list-to-playlist` or `list-stats`). They download the zip of the latest release and put the skill in the tool's skills folder. They are for macOS and Linux; on Windows, download the zip in your browser and unzip it into the same folder (the commands are not tested there).
 
 **Claude Code** (tested)
 
@@ -119,6 +122,7 @@ If `spotify_cli` is not at the default path, set `SPOTIFY_CLI_PATH` to its locat
   | birthday-number-ones | [birthday-number-ones.zip](https://github.com/gvenk/spotify-skills/releases/latest/download/birthday-number-ones.zip) |
   | on-this-day | [on-this-day.zip](https://github.com/gvenk/spotify-skills/releases/latest/download/on-this-day.zip) |
   | ranked-list-to-playlist | [ranked-list-to-playlist.zip](https://github.com/gvenk/spotify-skills/releases/latest/download/ranked-list-to-playlist.zip) |
+  | list-stats | [list-stats.zip](https://github.com/gvenk/spotify-skills/releases/latest/download/list-stats.zip) |
 
   All versions are on the [releases page](https://github.com/gvenk/spotify-skills/releases).
 
@@ -142,7 +146,7 @@ There are two ways to call a skill. The second works in every tool.
 
 | Tool | How to call it |
 |------|----------------|
-| Claude Code | `/<skill>`, for example `/text-to-playlist`, `/radio-dj`, `/playlist-vennify`, `/playlist-watch`, `/birthday-number-ones`, `/on-this-day` or `/ranked-list-to-playlist` |
+| Claude Code | `/<skill>`, for example `/text-to-playlist`, `/radio-dj`, `/playlist-vennify`, `/playlist-watch`, `/birthday-number-ones`, `/on-this-day`, `/ranked-list-to-playlist` or `/list-stats` |
 | Codex (CLI and IDE extension) | `$<skill>`, or type `$` or `/skills` to pick it from a list |
 | Gemini CLI | no name syntax; the model picks the skill itself (see below) |
 
@@ -173,9 +177,10 @@ Put the options in the same message, or leave them out and the skill asks only w
 - `birthday-number-ones` and `on-this-day` are the skills whose scripts read the web by themselves: it requests public pages of `en.wikipedia.org` (page titles only, never your date of birth) and keeps nothing on disk. It searches Spotify for the songs, and changes your queue or creates a private playlist only after you say yes (the skill is instructed to ask first, and the script checks that it acts on exactly the list you were shown). It never plays, pauses or skips.
 - `on-this-day` works the same way: it reads public pages of `en.wikipedia.org` (page titles only), keeps nothing on disk apart from private temporary files in a folder the agent makes and deletes, and changes your queue or creates a private playlist only after you say yes. It never plays, pauses or skips.
 - `ranked-list-to-playlist` reads only the list file you give it (it has no network access of its own, never reads a voting site and never votes). It searches Spotify for the songs, and changes your queue or creates a playlist (private unless you say public) only after you say yes; the script checks that it acts on exactly the list you were shown. It keeps nothing on disk apart from private temporary files in a folder the agent makes and deletes (an interrupted run keeps a progress file there until you finish or stop). It never plays, pauses or skips.
+- `list-stats` is read-only: it searches Spotify and looks songs up, and changes nothing. It reads only the list file you give it (no network access of its own, no voting site), keeps nothing on disk apart from private temporary files in a folder the agent makes and deletes, and writes the card only where you say. Your name is only on the card if you ask for it.
 - `spotify_cli` cannot delete playlists. Delete test or unwanted playlists in the Spotify app.
 
-The full lists are on the pages of [text-to-playlist](docs/text-to-playlist.md#safety-and-limits), [radio-dj](docs/radio-dj.md#safety-and-limits) and [playlist-vennify](docs/playlist-vennify.md#safety-and-limits) and [playlist-watch](docs/playlist-watch.md#safety-and-limits) and [birthday-number-ones](docs/birthday-number-ones.md#safety-and-limits) and [on-this-day](docs/on-this-day.md#safety-and-limits) and [ranked-list-to-playlist](docs/ranked-list-to-playlist.md#safety-and-limits).
+The full lists are on the pages of [text-to-playlist](docs/text-to-playlist.md#safety-and-limits), [radio-dj](docs/radio-dj.md#safety-and-limits) and [playlist-vennify](docs/playlist-vennify.md#safety-and-limits) and [playlist-watch](docs/playlist-watch.md#safety-and-limits) and [birthday-number-ones](docs/birthday-number-ones.md#safety-and-limits) and [on-this-day](docs/on-this-day.md#safety-and-limits) and [ranked-list-to-playlist](docs/ranked-list-to-playlist.md#safety-and-limits) and [list-stats](docs/list-stats.md#safety-and-limits).
 
 ### Data kept by `playlist-watch`
 
@@ -213,6 +218,13 @@ skills/
     SKILL.md
     scripts/
       ranked.py
+  list-stats/
+    SKILL.md
+    scripts/
+      stats.py
+      locales/
+        nl.json
+        en.json
 docs/
   text-to-playlist.md
   radio-dj.md
@@ -221,6 +233,7 @@ docs/
   birthday-number-ones.md
   on-this-day.md
   ranked-list-to-playlist.md
+  list-stats.md
 README.md
 RELEASING.md
 LICENSE
